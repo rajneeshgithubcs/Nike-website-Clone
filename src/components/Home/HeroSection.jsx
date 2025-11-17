@@ -1,75 +1,42 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect } from "react";
 import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
+import { useSelector, useDispatch } from "react-redux";
+import {
+  nextSlide,
+  prevSlide,
+  completeSlide,
+  togglePause,
+} from "../../redux/slices/heroSlice";
 
 const HeroSection = () => {
-  const slides = [
-    {
-      image:
-        "https://static.nike.com/a/images/f_auto/dpr_2.0,cs_srgb/w_1496,c_limit/b187fb16-c4a9-4617-8db8-87bc38c338db/nike-just-do-it.jpg",
-      title: "RUN ANYWAY",
-      subtitle:
-        "Make inclement weather your advantage in the Vomero 18 GORE-TEX.",
-      buttonText: "Shop",
-    },
-    {
-      image:
-        "https://static.nike.com/a/images/f_auto/dpr_2.0,cs_srgb/w_1496,c_limit/d256aee7-06f2-4625-b94f-43563d393959/nike-just-do-it.jpg",
-      title: "TIMELESS.",
-      subtitle:
-        "No human is limited. Push beyond what you thought possible with the Eliud Kipchoge Collection.",
-      buttonText: "Shop Now",
-    },
-    {
-      image:
-        "https://static.nike.com/a/images/f_auto/dpr_2.0,cs_srgb/w_1496,c_limit/1965c32c-36dc-4f68-b040-ae2e7698b9df/nike-just-do-it.png",
-      title: "JUST DO IT.",
-      subtitle:
-        "The classics never fade. Step back into the energy that defines generations.",
-      buttonText: "Discover",
-    },
-  ];
+  const dispatch = useDispatch();
+  const { slides, current, next, isSliding, paused } = useSelector(
+    (state) => state.hero
+  );
 
-  const [current, setCurrent] = useState(0);
-  const [next, setNext] = useState(null);
-  const [isSliding, setIsSliding] = useState(false);
-  const [paused, setPaused] = useState(false);
-
-  // Auto slide
+  // Auto slide effect
   useEffect(() => {
     if (paused) return;
     const interval = setInterval(() => {
-      handleNext();
+      dispatch(nextSlide());
+      setTimeout(() => dispatch(completeSlide()), 800);
     }, 6000);
     return () => clearInterval(interval);
-  }, [current, paused]);
+  }, [dispatch, paused, current]);
 
   const handleNext = () => {
-    const nextIndex = (current + 1) % slides.length;
-    setNext(nextIndex);
-    setIsSliding(true);
-    setTimeout(() => {
-      setCurrent(nextIndex);
-      setIsSliding(false);
-      setNext(null);
-    }, 800);
+    dispatch(nextSlide());
+    setTimeout(() => dispatch(completeSlide()), 800);
   };
 
   const handlePrev = () => {
-    const prevIndex = (current - 1 + slides.length) % slides.length;
-    setNext(prevIndex);
-    setIsSliding(true);
-    setTimeout(() => {
-      setCurrent(prevIndex);
-      setIsSliding(false);
-      setNext(null);
-    }, 800);
+    dispatch(prevSlide());
+    setTimeout(() => dispatch(completeSlide()), 800);
   };
 
   return (
     <section className="w-screen overflow-hidden bg-white relative">
-      {/* ---------- IMAGE SECTION ---------- */}
       <div className="relative w-full h-[99vh] overflow-hidden">
-        {/* Current image */}
         <img
           src={slides[current].image}
           alt={slides[current].title}
@@ -77,7 +44,7 @@ const HeroSection = () => {
             isSliding ? "-translate-x-full" : "translate-x-0"
           }`}
         />
-        {/* Next image */}
+
         {next !== null && (
           <img
             src={slides[next].image}
@@ -89,7 +56,6 @@ const HeroSection = () => {
         )}
       </div>
 
-      {/* ---------- TEXT SECTION ---------- */}
       <div className="flex flex-col items-center justify-center text-center py-14 bg-white">
         <h1 className="text-5xl md:text-7xl font-extrabold uppercase mb-4 tracking-tight font-[font2]">
           {slides[current].title}
@@ -101,7 +67,6 @@ const HeroSection = () => {
           {slides[current].buttonText}
         </button>
 
-        {/* Dots */}
         <div className="flex items-center gap-2 mt-6">
           {slides.map((_, i) => (
             <div
@@ -122,7 +87,7 @@ const HeroSection = () => {
           <ChevronLeft size={20} />
         </button>
         <button
-          onClick={() => setPaused((p) => !p)}
+          onClick={() => dispatch(togglePause())}
           className="p-2 rounded-full hover:bg-gray-200 transition"
         >
           {paused ? <Play size={20} /> : <Pause size={20} />}

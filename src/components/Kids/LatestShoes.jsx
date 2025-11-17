@@ -1,47 +1,32 @@
-import React from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
 const LatestShoes = () => {
-  const products = [
-    {
-      image:
-        "https://static.nike.com/a/images/q_auto:eco/t_product_v1/f_auto/dpr_2.0/h_458,c_limit/7d2b16fe-f5ca-4a89-a2ba-51ec14801e3c/air-jordan-1-low-se-older-shoes-CJDbA1E2.png",
-      name: "Air Jordan 1 Low SE",
-      type: "Big Kids' Shoes",
-      price: "₹ 8,695.00",
-    },
-    {
-      image:
-        "https://static.nike.com/a/images/q_auto:eco/t_product_v1/f_auto/dpr_2.0/h_458,c_limit/67b292d2-6e27-4927-b75b-8b343257f0ec/air-jordan-1-mid-se-older-shoes-dnU24o4Q.png",
-      name: "Air Jordan 1 Mid SE",
-      type: "Big Kids' Shoes",
-      price: "₹ 8,895.00",
-    },
-    {
-      image:
-        "https://static.nike.com/a/images/q_auto:eco/t_product_v1/f_auto/dpr_2.0/h_458,c_limit/964aa0e2-5f27-4ab4-93f6-9ee25b06bf26/air-jordan-4-retro-blue-chill-big-shoes-0jUOVVPp.png",
-      name: "Air Jordan 4 Retro 'Blue Chill'",
-      type: "Older Kids' Shoes",
-      price: "₹ 11,295.00",
-    },
-    {
-      image:
-        "https://static.nike.com/a/images/q_auto:eco/t_product_v1/f_auto/dpr_2.0/h_458,c_limit/821aa251-7d9a-4839-b885-73a629c323b6/field-general-older-shoes-qZB37n.png",
-      name: "Nike Air Max 270",
-      type: "Big Kids' Shoes",
-      price: "₹ 10,995.00",
-    },
-    {
-      image:
-        "https://static.nike.com/a/images/q_auto:eco/t_product_v1/f_auto/dpr_2.0/h_458,c_limit/996011c7-f313-4af8-8848-61df7c1f8c82/air-max-90-ltr-older-shoes-9xnt2B.png",
-      name: "Nike Dunk Low",
-      type: "Big Kids' Shoes",
-      price: "₹ 8,995.00",
-    },
-  ];
+  const scrollRef = useRef(null);
 
-  const scrollRef = React.useRef(null);
+  const [kidsShoes, setKidsShoes] = useState([]);
+  const [loading, setLoading] = useState(true);
 
+  // ---------------- FETCH KIDS SHOES FROM BACKEND ----------------
+  useEffect(() => {
+    const fetchKidsShoes = async () => {
+      try {
+        const res = await fetch(
+          "http://localhost:8080/api/shoes/category/kids-shoes"
+        );
+        const data = await res.json();
+        setKidsShoes(data);
+      } catch (err) {
+        console.error("Error fetching kids shoes:", err);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchKidsShoes();
+  }, []);
+
+  // Scroll logic
   const scroll = (direction) => {
     if (scrollRef.current) {
       const { scrollLeft, clientWidth } = scrollRef.current;
@@ -58,7 +43,7 @@ const LatestShoes = () => {
       {/* Header */}
       <div className="flex items-center justify-between mb-8">
         <h2 className="text-2xl md:text-3xl font-semibold">
-          The Latest & Greatest
+          The Latest & Greatest (Kids)
         </h2>
         <div className="flex items-center gap-4">
           <p className="font-medium cursor-pointer hover:underline">Shop</p>
@@ -79,14 +64,19 @@ const LatestShoes = () => {
         </div>
       </div>
 
+      {/* Loading */}
+      {loading && (
+        <p className="text-center text-gray-600">Loading kids shoes...</p>
+      )}
+
       {/* Product Slider */}
       <div
         ref={scrollRef}
         className="flex gap-6 overflow-x-auto scroll-smooth pb-4 no-scrollbar"
       >
-        {products.map((item, index) => (
+        {kidsShoes.map((item) => (
           <div
-            key={index}
+            key={item.id}
             className="min-w-[280px] flex-shrink-0 bg-[#f9f9f9] rounded-lg overflow-hidden hover:shadow-lg transition-shadow"
           >
             <img
@@ -96,8 +86,8 @@ const LatestShoes = () => {
             />
             <div className="p-4">
               <h3 className="text-sm font-semibold">{item.name}</h3>
-              <p className="text-gray-500 text-sm">{item.type}</p>
-              <p className="text-sm font-medium mt-2">MRP: {item.price}</p>
+              <p className="text-gray-500 text-sm">Kids' Shoes</p>
+              <p className="text-sm font-medium mt-2">MRP: ₹{item.price}</p>
             </div>
           </div>
         ))}

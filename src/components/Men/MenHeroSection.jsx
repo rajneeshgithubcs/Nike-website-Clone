@@ -5,7 +5,7 @@ const MenHeroSection = () => {
     <section className="w-full bg-white pb-16">
       {/* --- Title + Subnav --- */}
       <div className="max-w-7xl mx-auto px-6 md:px-12 pt-10">
-        <h1 className="text-3xl md:text-4xl text-start font-bold text-gray-900 mb-6">
+        <h1 className="text-3xl md:text-4xl text-start font-bold text-gray-900 mb-6 mt-5">
           Men
         </h1>
 

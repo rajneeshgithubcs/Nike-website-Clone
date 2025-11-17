@@ -1,37 +1,31 @@
-import React from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react"; // icons for arrows (optional)
+import React, { useEffect, useRef, useState } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 
 const Discover = () => {
-  const items = [
-    {
-      image:
-        "https://static.nike.com/a/images/f_auto/dpr_2.0,cs_srgb/h_1496,c_limit/3d84cd08-fda8-4ff3-a009-96d5d7b2ea96/women-s-shoes-clothing-accessories.jpg",
-      name: "Dunk",
-    },
-    {
-      image:
-        "https://static.nike.com/a/images/f_auto/dpr_2.0,cs_srgb/h_1496,c_limit/542bd5b1-537d-4dcb-8657-a6e2068ad344/women-s-shoes-clothing-accessories.jpg",
-      name: "Air Max",
-    },
-    {
-      image:
-        "https://static.nike.com/a/images/f_auto/dpr_2.0,cs_srgb/h_1496,c_limit/50588b9d-effc-4f61-b321-82ba20878938/women-s-shoes-clothing-accessories.jpg",
-      name: "Air Jordan 1",
-    },
-    {
-      image:
-        "https://static.nike.com/a/images/f_auto/dpr_2.0,cs_srgb/h_1496,c_limit/6edd029d-bdde-453c-9ec4-ec5eeb820f19/women-s-shoes-clothing-accessories.jpg",
-      name: "Air Force 1",
-    },
-    {
-      image:
-        "https://static.nike.com/a/images/f_auto/dpr_2.0,cs_srgb/h_1496,c_limit/f3867f2d-4028-43e4-8f70-b396527dd2e0/women-s-shoes-clothing-accessories.jpg",
-      name: "Retro Running",
-    },
-  ];
+  const scrollRef = useRef(null);
+  const [womenShoes, setWomenShoes] = useState([]);
+  const [loading, setLoading] = useState(true);
 
-  const scrollRef = React.useRef();
+  // ---------------- FETCH WOMEN SHOES FROM BACKEND ----------------
+  useEffect(() => {
+    const fetchWomenShoes = async () => {
+      try {
+        const res = await fetch(
+          "http://localhost:8080/api/shoes/category/womens-shoes"
+        );
+        const data = await res.json();
+        setWomenShoes(data);
+      } catch (err) {
+        console.error("Error fetching women shoes:", err);
+      } finally {
+        setLoading(false);
+      }
+    };
 
+    fetchWomenShoes();
+  }, []);
+
+  // Scroll logic
   const scroll = (direction) => {
     if (scrollRef.current) {
       const scrollAmount = direction === "left" ? -300 : 300;
@@ -47,7 +41,6 @@ const Discover = () => {
           Discover Icons
         </h1>
 
-        {/* Scroll Arrows */}
         <div className="hidden md:flex gap-3">
           <button
             onClick={() => scroll("left")}
@@ -64,25 +57,31 @@ const Discover = () => {
         </div>
       </div>
 
+      {/* Loading Text */}
+      {loading && (
+        <p className="text-center text-gray-600">Loading women shoes...</p>
+      )}
+
       {/* Scrollable Container */}
       <div
         ref={scrollRef}
         className="flex gap-6 overflow-x-auto scrollbar-hide px-6 scroll-smooth"
       >
-        {items.map((item, index) => (
+        {womenShoes.map((shoe) => (
           <div
-            key={index}
+            key={shoe.id}
             className="min-w-[250px] bg-gray-100 rounded-xl overflow-hidden flex-shrink-0 cursor-pointer group"
           >
             <div className="relative">
               <img
-                src={item.image}
-                alt={item.name}
+                src={shoe.image}
+                alt={shoe.name}
                 className="w-full h-56 object-cover group-hover:scale-105 transition-transform duration-500"
               />
             </div>
             <div className="text-center py-3 bg-white">
-              <h3 className="text-lg font-semibold">{item.name}</h3>
+              <h3 className="text-lg font-semibold">{shoe.name}</h3>
+              <p className="text-gray-600 text-sm">₹{shoe.price}</p>
             </div>
           </div>
         ))}

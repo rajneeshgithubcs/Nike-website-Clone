@@ -1,40 +1,47 @@
-import React, { useRef } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react"; // npm install lucide-react
+import React, { useEffect, useRef, useState } from "react";
+import { ChevronLeft, ChevronRight, Heart, ShoppingBag } from "lucide-react";
+import { useDispatch, useSelector } from "react-redux";
+import { addToCart } from "../../redux/slices/cartSlice";
+import { toggleWishlist } from "../../redux/slices/wishlistSlice";
 
 const NewArrivals = () => {
   const scrollRef = useRef(null);
+  const dispatch = useDispatch();
+  const wishlist = useSelector((state) => state.wishlist.items);
 
-  const products = [
-    {
-      name: "Nike Shox Ride 2",
-      category: "Men's Shoes",
-      price: "₹ 15,995.00",
-      image:
-        "https://static.nike.com/a/images/q_auto:eco/t_product_v1/f_auto/dpr_2.0/h_458,c_limit/c90f7949-b685-485e-8602-23f1d079cd3a/air-force-1-07-wb-shoes-j46FxX.png",
-    },
-    {
-      name: "Nike Ava Rover",
-      category: "Shoes with Reflective Design Accents",
-      price: "₹ 11,895.00",
-      image:
-        "https://static.nike.com/a/images/q_auto:eco/t_product_v1/f_auto/dpr_2.0/h_458,c_limit/d0259587-f9a1-4e4a-88f7-29e054f42db1/air-max-plus-shoes-04K813.png",
-    },
-    {
-      name: "Nike Air Max TL 2.5",
-      category: "Men's Shoes",
-      price: "₹ 16,995.00",
-      image:
-        "https://static.nike.com/a/images/q_auto:eco/t_product_v1/f_auto/dpr_2.0/h_458,c_limit/f918fe3c-ecae-402f-a82f-de76e057b6f5/kobe-air-force-1-low-shoes-V65sADHm.png",
-    },
-    {
-      name: "Nike Zoom Fly 5",
-      category: "Men's Running Shoes",
-      price: "₹ 14,495.00",
-      image:
-        "https://static.nike.com/a/images/q_auto:eco/t_product_v1/f_auto/dpr_2.0/h_458,c_limit/8e3bf53a-6613-4d1c-b838-b85623674d1b/ava-rover-shoes-with-reflective-design-accents-2QcfTFBi.png",
-    },
-  ];
+  const [products, setProducts] = useState([]);
+  const [loading, setLoading] = useState(true);
 
+  // 🧠 Fetch sneaker/product data from DummyJSON
+  useEffect(() => {
+    const fetchProducts = async () => {
+      try {
+        const res = await fetch(
+          "https://dummyjson.com/products/category/mens-shoes"
+        );
+        const data = await res.json();
+
+        // 🧩 Format API data for UI
+        const formatted = data.products.map((p) => ({
+          id: p.id,
+          name: p.title,
+          category: p.category,
+          price: `₹${(p.price * 100).toLocaleString("en-IN")}`,
+          image: p.thumbnail,
+        }));
+
+        setProducts(formatted);
+      } catch (error) {
+        console.error("Error fetching products:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchProducts();
+  }, []);
+
+  // 🌀 Scroll left/right
   const scroll = (direction) => {
     const container = scrollRef.current;
     if (container) {
@@ -46,6 +53,24 @@ const NewArrivals = () => {
     }
   };
 
+  // 🛒 Cart & Wishlist Handlers
+  const handleAddToCart = (product) => {
+    dispatch(addToCart(product));
+  };
+
+  const handleToggleWishlist = (product) => {
+    dispatch(toggleWishlist(product));
+  };
+
+  // 🧭 Loading state
+  if (loading) {
+    return (
+      <section className="w-full py-14 flex justify-center items-center text-gray-500">
+        Loading new arrivals...
+      </section>
+    );
+  }
+
   return (
     <section className="w-full bg-white py-14">
       {/* --- Section Heading --- */}
@@ -56,20 +81,20 @@ const NewArrivals = () => {
 
         {/* Right side buttons (Shop + Arrows) */}
         <div className="flex items-center gap-3">
-          <button className="text-sm font-semibold text-gray-800 hover:text-black">
+          <button className="text-sm font-semibold text-gray-800 hover:text-black cursor-pointer">
             Shop
           </button>
 
           <div className="flex gap-2">
             <button
               onClick={() => scroll("left")}
-              className="p-2 rounded-full bg-gray-100 hover:bg-gray-200 transition-all"
+              className="p-2 rounded-full bg-gray-100 hover:bg-gray-200 transition-all cursor-pointer"
             >
               <ChevronLeft size={20} />
             </button>
             <button
               onClick={() => scroll("right")}
-              className="p-2 rounded-full bg-gray-100 hover:bg-gray-200 transition-all"
+              className="p-2 rounded-full bg-gray-100 hover:bg-gray-200 transition-all cursor-pointer"
             >
               <ChevronRight size={20} />
             </button>
@@ -77,37 +102,69 @@ const NewArrivals = () => {
         </div>
       </div>
 
-      {/* --- Scrollable Row --- */}
+      {/* --- Scrollable Product Row --- */}
       <div
         ref={scrollRef}
         className="flex overflow-x-auto gap-8 px-8 md:px-16 scroll-smooth no-scrollbar"
       >
-        {products.map((product, index) => (
-          <div
-            key={index}
-            className="flex-shrink-0 w-[320px] bg-white cursor-pointer"
-          >
-            {/* Product Image */}
-            <div className="overflow-hidden rounded-xl">
-              <img
-                src={product.image}
-                alt={product.name}
-                className="w-full h-[320px] object-cover hover:scale-105 transition-transform duration-700"
-              />
-            </div>
+        {products.map((product) => {
+          const isWishlisted = wishlist.some(
+            (item) => item.name === product.name
+          );
 
-            {/* Product Info */}
-            <div className="mt-4">
-              <h3 className="font-semibold text-gray-900 text-base">
-                {product.name}
-              </h3>
-              <p className="text-sm text-gray-600">{product.category}</p>
-              <p className="text-sm font-semibold text-gray-900 mt-1">
-                MRP : {product.price}
-              </p>
+          return (
+            <div
+              key={product.id}
+              className="flex-shrink-0 w-[320px] bg-white cursor-pointer group"
+            >
+              {/* Product Image */}
+              <div className="overflow-hidden rounded-xl relative">
+                <img
+                  src={product.image}
+                  alt={product.name}
+                  className="w-full h-[320px] object-cover hover:scale-105 transition-transform duration-700"
+                />
+
+                {/* Hover Overlay with Buttons */}
+                <div className="absolute inset-0 bg-black/10 opacity-0 group-hover:opacity-100 transition-all duration-300 flex items-center justify-center gap-4">
+                  {/* Add to Cart */}
+                  <button
+                    onClick={() => handleAddToCart(product)}
+                    className="bg-white text-black px-4 py-2 rounded-full text-sm font-semibold hover:bg-gray-200 transition-all flex items-center gap-2"
+                  >
+                    <ShoppingBag size={18} />
+                    Add to Cart
+                  </button>
+
+                  {/* ❤️ Wishlist Toggle */}
+                  <button
+                    onClick={() => handleToggleWishlist(product)}
+                    className={`p-2 rounded-full transition-all ${
+                      isWishlisted
+                        ? "bg-red-500 text-white hover:bg-red-600"
+                        : "bg-white text-black hover:bg-gray-200"
+                    }`}
+                  >
+                    <Heart size={18} fill={isWishlisted ? "white" : "none"} />
+                  </button>
+                </div>
+              </div>
+
+              {/* Product Info */}
+              <div className="mt-4">
+                <h3 className="font-semibold text-gray-900 text-base">
+                  {product.name}
+                </h3>
+                <p className="text-sm text-gray-600 capitalize">
+                  {product.category}
+                </p>
+                <p className="text-sm font-semibold text-gray-900 mt-1">
+                  MRP: {product.price}
+                </p>
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </section>
   );
