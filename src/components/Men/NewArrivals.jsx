@@ -7,79 +7,83 @@ import { toggleWishlist } from "../../redux/slices/wishlistSlice";
 const NewArrivals = () => {
   const scrollRef = useRef(null);
   const dispatch = useDispatch();
+
   const wishlist = useSelector((state) => state.wishlist.items);
 
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  // 🧠 Fetch sneaker/product data from DummyJSON
+  // ⭐ Fetch MEN SHOES from backend API
   useEffect(() => {
-    const fetchProducts = async () => {
+    const loadProducts = async () => {
       try {
         const res = await fetch(
-          "https://dummyjson.com/products/category/mens-shoes"
+          "http://localhost:8080/api/shoes/category/mens-shoes"
         );
         const data = await res.json();
 
-        // 🧩 Format API data for UI
-        const formatted = data.products.map((p) => ({
-          id: p.id,
-          name: p.title,
-          category: p.category,
-          price: `₹${(p.price * 100).toLocaleString("en-IN")}`,
-          image: p.thumbnail,
+        console.log("Men Shoes API Data:", data);
+
+        // Ensure formatting for UI
+        const formatted = data.map((shoe) => ({
+          id: shoe.id || shoe._id,
+          name: shoe.name,
+          price: shoe.price,
+          mrp: shoe.mrp,
+          category: shoe.category || "Men Shoes",
+          image: shoe.image,
         }));
 
         setProducts(formatted);
-      } catch (error) {
-        console.error("Error fetching products:", error);
+      } catch (err) {
+        console.error("Failed to load MEN shoes:", err);
       } finally {
         setLoading(false);
       }
     };
 
-    fetchProducts();
+    loadProducts();
   }, []);
 
-  // 🌀 Scroll left/right
+  // ⭐ Scroll functionality
   const scroll = (direction) => {
     const container = scrollRef.current;
     if (container) {
-      const scrollAmount =
+      const value =
         direction === "left"
           ? container.scrollLeft - 400
           : container.scrollLeft + 400;
-      container.scrollTo({ left: scrollAmount, behavior: "smooth" });
+
+      container.scrollTo({ left: value, behavior: "smooth" });
     }
   };
 
-  // 🛒 Cart & Wishlist Handlers
+  // ⭐ Add to cart
   const handleAddToCart = (product) => {
     dispatch(addToCart(product));
   };
 
-  const handleToggleWishlist = (product) => {
+  // ⭐ Wishlist toggle
+  const handleWishlist = (product) => {
     dispatch(toggleWishlist(product));
   };
 
-  // 🧭 Loading state
   if (loading) {
     return (
-      <section className="w-full py-14 flex justify-center items-center text-gray-500">
-        Loading new arrivals...
-      </section>
+      <div className="py-16 text-center text-gray-700">
+        Loading New Arrivals...
+      </div>
     );
   }
 
   return (
     <section className="w-full bg-white py-14">
-      {/* --- Section Heading --- */}
-      <div className="flex justify-between items-center px-8 md:px-16 mb-8">
+      {/* HEADER */}
+      <div className="flex justify-between items-center px-8 md:px-16 mb-6">
         <h2 className="text-2xl md:text-3xl font-bold text-gray-900">
           New Arrivals
         </h2>
 
-        {/* Right side buttons (Shop + Arrows) */}
         <div className="flex items-center gap-3">
           <button className="text-sm font-semibold text-gray-800 hover:text-black cursor-pointer">
             Shop
@@ -88,13 +92,13 @@ const NewArrivals = () => {
           <div className="flex gap-2">
             <button
               onClick={() => scroll("left")}
-              className="p-2 rounded-full bg-gray-100 hover:bg-gray-200 transition-all cursor-pointer"
+              className="p-2 rounded-full bg-gray-100 hover:bg-gray-200"
             >
               <ChevronLeft size={20} />
             </button>
             <button
               onClick={() => scroll("right")}
-              className="p-2 rounded-full bg-gray-100 hover:bg-gray-200 transition-all cursor-pointer"
+              className="p-2 rounded-full bg-gray-100 hover:bg-gray-200"
             >
               <ChevronRight size={20} />
             </button>
@@ -102,65 +106,86 @@ const NewArrivals = () => {
         </div>
       </div>
 
-      {/* --- Scrollable Product Row --- */}
+      {/* PRODUCT SLIDER */}
       <div
         ref={scrollRef}
-        className="flex overflow-x-auto gap-8 px-8 md:px-16 scroll-smooth no-scrollbar"
+        className="flex overflow-x-auto gap-8 px-8 md:px-16 no-scrollbar"
       >
+        {products.length === 0 && (
+          <p className="text-center text-gray-600 w-full">
+            No New Arrival products found.
+          </p>
+        )}
+
         {products.map((product) => {
-          const isWishlisted = wishlist.some(
-            (item) => item.name === product.name
-          );
+          const isWishlisted = wishlist.some((w) => w.id === product.id);
 
           return (
             <div
               key={product.id}
-              className="flex-shrink-0 w-[320px] bg-white cursor-pointer group"
+              className="w-[300px] bg-white flex-shrink-0 group"
             >
-              {/* Product Image */}
-              <div className="overflow-hidden rounded-xl relative">
+              {/* IMAGE */}
+              <div className="relative overflow-hidden rounded-xl">
                 <img
                   src={product.image}
                   alt={product.name}
-                  className="w-full h-[320px] object-cover hover:scale-105 transition-transform duration-700"
+                  className="w-full h-[300px] object-cover group-hover:scale-105 transition duration-700"
+                  onError={(e) => (e.target.src = "/fallback.png")}
                 />
 
-                {/* Hover Overlay with Buttons */}
-                <div className="absolute inset-0 bg-black/10 opacity-0 group-hover:opacity-100 transition-all duration-300 flex items-center justify-center gap-4">
-                  {/* Add to Cart */}
+                {/* HOVER OVERLAY */}
+                <div className="absolute inset-0 bg-black/10 opacity-0 group-hover:opacity-100 flex justify-center items-center gap-4 transition-all">
                   <button
                     onClick={() => handleAddToCart(product)}
-                    className="bg-white text-black px-4 py-2 rounded-full text-sm font-semibold hover:bg-gray-200 transition-all flex items-center gap-2"
+                    className="bg-white px-4 py-2 rounded-full font-semibold text-sm hover:bg-gray-200 flex gap-2 items-center"
                   >
                     <ShoppingBag size={18} />
                     Add to Cart
                   </button>
 
-                  {/* ❤️ Wishlist Toggle */}
                   <button
-                    onClick={() => handleToggleWishlist(product)}
-                    className={`p-2 rounded-full transition-all ${
+                    onClick={() => handleWishlist(product)}
+                    className={`p-2 rounded-full ${
                       isWishlisted
-                        ? "bg-red-500 text-white hover:bg-red-600"
+                        ? "bg-red-500 text-white"
                         : "bg-white text-black hover:bg-gray-200"
                     }`}
                   >
-                    <Heart size={18} fill={isWishlisted ? "white" : "none"} />
+                    <Heart
+                      size={18}
+                      fill={isWishlisted ? "white" : "transparent"}
+                    />
                   </button>
                 </div>
               </div>
 
-              {/* Product Info */}
+              {/* PRODUCT INFO */}
               <div className="mt-4">
-                <h3 className="font-semibold text-gray-900 text-base">
-                  {product.name}
-                </h3>
-                <p className="text-sm text-gray-600 capitalize">
-                  {product.category}
-                </p>
-                <p className="text-sm font-semibold text-gray-900 mt-1">
-                  MRP: {product.price}
-                </p>
+                <p className="font-semibold text-gray-900">{product.name}</p>
+
+                <p className="text-sm text-gray-600">{product.category}</p>
+
+                <div className="flex gap-2 mt-1 items-center">
+                  <span className="text-lg font-bold text-gray-900">
+                    ₹{product.price}
+                  </span>
+
+                  {product.mrp && (
+                    <>
+                      <span className="line-through text-gray-500 text-sm">
+                        ₹{product.mrp}
+                      </span>
+
+                      <span className="text-green-600 text-sm font-semibold">
+                        {Math.round(
+                          ((product.mrp - product.price) / product.mrp) * 100
+                        )}
+                        % OFF
+                      </span>
+                    </>
+                  )}
+                </div>
               </div>
             </div>
           );
