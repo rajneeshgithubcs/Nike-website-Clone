@@ -3,11 +3,14 @@ import { useDispatch, useSelector } from "react-redux";
 import { clearCart } from "../redux/slices/cartSlice";
 import { placeOrder } from "../redux/slices/orderSlice";
 import { useNavigate } from "react-router-dom";
+import axios from "axios";
 
 export default function Checkout() {
   const [address, setAddress] = useState("");
   const [isProcessing, setIsProcessing] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState("");
+  const [paymentStatus, setPaymentStatus] = useState("");
+
   const [upiId, setUpiId] = useState("");
   const [cardNumber, setCardNumber] = useState("");
   const [cardExpiry, setCardExpiry] = useState("");
@@ -19,10 +22,8 @@ export default function Checkout() {
   const userInfo = useSelector((state) => state.user.userInfo);
   const token = useSelector((state) => state.user.token);
 
-  // 🛍 Get cart items including size
   const cartWithSize = JSON.parse(localStorage.getItem("cartWithSize")) || [];
 
-  // 💰 Calculate total price
   const totalPrice = cartWithSize.reduce((sum, item) => {
     const price =
       typeof item.price === "string"
@@ -31,61 +32,116 @@ export default function Checkout() {
     return sum + price * item.quantity;
   }, 0);
 
-  // 🚫 Redirect if no items OR not logged in
   useEffect(() => {
     if (!userInfo) navigate("/login");
     if (cartWithSize.length === 0) navigate("/cart");
   }, [userInfo, cartWithSize, navigate]);
 
-  // 🧾 Confirm Order
-  const handleConfirmOrder = () => {
-    if (!address.trim()) {
-      alert("Please enter your shipping address!");
+  // ================================================
+  // ⭐ CREATE ORDER & REDIRECT
+  // ================================================
+  const createFinalOrderAndRedirect = async (transactionId) => {
+    console.log("➡️ Creating order with transactionId:", transactionId);
+
+    const newOrder = await dispatch(
+      placeOrder({
+        items: cartWithSize,
+        address,
+        paymentMethod,
+        totalPrice,
+        token,
+        transactionId: transactionId || null,
+      })
+    ).unwrap();
+
+    console.log("✔ Order returned from backend:", newOrder);
+
+    // Wait a little so Redux updates before navigating
+    await new Promise((res) => setTimeout(res, 200));
+
+    dispatch(clearCart());
+    localStorage.removeItem("cartWithSize");
+
+    navigate("/payment-success", {
+      state: {
+        order: newOrder,
+        transactionId: transactionId || null,
+      },
+    });
+  };
+
+  // ================================================
+  // ⭐ MAIN CONFIRM ORDER
+  // ================================================
+  const handleConfirmOrder = async () => {
+    if (!address.trim()) return alert("Please enter your address!");
+    if (!paymentMethod) return alert("Select a payment method!");
+
+    // ---------------- COD ----------------
+    if (paymentMethod === "cod") {
+      setIsProcessing(true);
+      await createFinalOrderAndRedirect(null);
+      setIsProcessing(false);
       return;
     }
 
-    if (!paymentMethod) {
-      alert("Please select a payment method!");
-      return;
-    }
-
-    // Payment validations
+    // ---------------- Input validation ----------------
     if (paymentMethod === "upi" && !upiId.trim()) {
-      alert("Enter a valid UPI ID!");
-      return;
+      return alert("Enter a valid UPI ID!");
     }
 
     if (paymentMethod === "card") {
       if (!cardNumber || !cardExpiry || !cardCvv) {
-        alert("Please fill all card details!");
-        return;
+        return alert("Fill all card details!");
       }
     }
 
-    // Show processing animation
+    // ---------------- ONLINE PAYMENTS ----------------
     setIsProcessing(true);
 
-    setTimeout(() => {
-      // ⭐ SEND ORDER WITH TOKEN
-      dispatch(
-        placeOrder({
-          items: cartWithSize,
-          token: token,
-        })
+    try {
+      const tempOrderId = "ORD-" + Date.now();
+
+      setPaymentStatus("Initiating payment...");
+      await axios.post(
+        `http://localhost:8080/payment/initiate?orderId=${tempOrderId}&amount=${totalPrice}`,
+        {},
+        { headers: { Authorization: `Bearer ${token}` } }
       );
 
-      dispatch(clearCart());
-      localStorage.removeItem("cartWithSize");
+      setPaymentStatus("Verifying payment...");
+      const verify = await axios.post(
+        `http://localhost:8080/payment/verify/${tempOrderId}`,
+        {},
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
 
+      if (verify.data.paymentStatus === "SUCCESS") {
+        setPaymentStatus("Payment Success 🎉");
+        await createFinalOrderAndRedirect(verify.data.transactionId);
+        setIsProcessing(false);
+        return;
+      }
+
+      alert("Payment failed ❌");
       setIsProcessing(false);
-      navigate("/orders");
-    }, 1500);
+    } catch (err) {
+      console.log(err);
+      alert("Payment error!");
+      setIsProcessing(false);
+    }
   };
 
   return (
     <div className="pt-24 min-h-screen bg-gray-50 px-6 md:px-16 flex justify-center">
       <div className="w-full max-w-2xl bg-white shadow-md rounded-2xl p-8">
         <h1 className="text-3xl font-bold mb-8 text-gray-900">Checkout</h1>
+
+        {paymentStatus && (
+          <div className="mb-4 p-3 bg-green-100 text-green-700 rounded-lg font-semibold">
+            {paymentStatus}
+          </div>
+        )}
 
         {/* Address */}
         <div className="mb-8">
@@ -95,11 +151,11 @@ export default function Checkout() {
             value={address}
             onChange={(e) => setAddress(e.target.value)}
             placeholder="Enter your address with pincode"
-            className="w-full border border-gray-300 rounded-lg p-3 text-sm focus:ring-2 focus:ring-black"
+            className="w-full border rounded-lg p-3 text-sm"
           />
         </div>
 
-        {/* Payment */}
+        {/* Payment Method */}
         <div className="mb-8">
           <h2 className="text-lg font-semibold mb-4">Payment Method</h2>
 
@@ -112,7 +168,6 @@ export default function Checkout() {
                 value="cod"
                 checked={paymentMethod === "cod"}
                 onChange={(e) => setPaymentMethod(e.target.value)}
-                className="accent-black"
               />
               <span>Cash on Delivery</span>
             </label>
@@ -125,9 +180,8 @@ export default function Checkout() {
                 value="upi"
                 checked={paymentMethod === "upi"}
                 onChange={(e) => setPaymentMethod(e.target.value)}
-                className="accent-black"
               />
-              <span>UPI (Google Pay / PhonePe)</span>
+              <span>UPI</span>
             </label>
 
             {paymentMethod === "upi" && (
@@ -140,7 +194,7 @@ export default function Checkout() {
               />
             )}
 
-            {/* Card */}
+            {/* CARD */}
             <label className="flex items-center gap-3 cursor-pointer">
               <input
                 type="radio"
@@ -148,7 +202,6 @@ export default function Checkout() {
                 value="card"
                 checked={paymentMethod === "card"}
                 onChange={(e) => setPaymentMethod(e.target.value)}
-                className="accent-black"
               />
               <span>Credit / Debit Card</span>
             </label>
@@ -162,7 +215,6 @@ export default function Checkout() {
                   onChange={(e) => setCardNumber(e.target.value)}
                   className="w-full border rounded-lg p-2 text-sm"
                 />
-
                 <div className="flex gap-3">
                   <input
                     type="text"
@@ -195,7 +247,6 @@ export default function Checkout() {
             >
               <div>
                 <p className="font-medium">{item.name}</p>
-                <p className="text-sm text-gray-600">{item.category}</p>
                 <p className="text-sm text-gray-600">Size: {item.size}</p>
                 <p className="text-sm text-gray-600">
                   Quantity: {item.quantity}
@@ -211,7 +262,7 @@ export default function Checkout() {
           </div>
         </div>
 
-        {/* Confirm */}
+        {/* Confirm Button */}
         <button
           onClick={handleConfirmOrder}
           disabled={isProcessing}

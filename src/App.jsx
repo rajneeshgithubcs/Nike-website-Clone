@@ -8,14 +8,17 @@ import Men from "./pages/Men";
 import Women from "./pages/Women";
 import Kids from "./pages/Kids";
 import Sales from "./pages/Sales";
-import Snkrs from "./pages/Snkrs"; // ⭐ NEW SNKRS PAGE
+import Snkrs from "./pages/Snkrs";
 import CartPage from "./pages/CartPage";
-import Checkout from "./pages/Checkout";
+import Checkout from "./pages/CheckOut";
 import Login from "./pages/Login";
 import Signup from "./pages/SignUp";
 import Profile from "./pages/Profile";
 import Orders from "./pages/Orders";
 import WishlistPage from "./pages/WishlistPage";
+
+// ⭐ NEW IMPORT
+import PaymentSuccess from "./pages/PaymentSuccess";
 
 import Navbar from "./Navbar/Navbar";
 import Footer from "./Navbar/Footer";
@@ -52,9 +55,10 @@ function App() {
           <Route path="/women" element={<Women />} />
           <Route path="/kids" element={<Kids />} />
           <Route path="/sale" element={<Sales />} />
-          <Route path="/snkrs" element={<Snkrs />} /> {/* ⭐ NEW ROUTE */}
+          <Route path="/snkrs" element={<Snkrs />} />
           <Route path="/login" element={<Login />} />
           <Route path="/signup" element={<Signup />} />
+
           {/* Protected Routes */}
           <Route
             path="/cart"
@@ -64,6 +68,7 @@ function App() {
               </ProtectedRoute>
             }
           />
+
           <Route
             path="/checkout"
             element={
@@ -72,6 +77,7 @@ function App() {
               </ProtectedRoute>
             }
           />
+
           <Route
             path="/orders"
             element={
@@ -80,6 +86,7 @@ function App() {
               </ProtectedRoute>
             }
           />
+
           <Route
             path="/profile"
             element={
@@ -88,6 +95,7 @@ function App() {
               </ProtectedRoute>
             }
           />
+
           <Route
             path="/wishlist"
             element={
@@ -96,12 +104,23 @@ function App() {
               </ProtectedRoute>
             }
           />
+
+          {/* ⭐ NEW: Payment Success Route */}
+          <Route
+            path="/payment-success"
+            element={
+              <ProtectedRoute>
+                <PaymentSuccess />
+              </ProtectedRoute>
+            }
+          />
+
           {/* 404 Fallback */}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
 
-      {/* <Footer /> */}
+      <Footer />
     </div>
   );
 }
